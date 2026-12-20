@@ -183,6 +183,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -749,22 +750,26 @@ function addInterior(group, def) {
   interior.visible = false;
   const floor = addMesh(new THREE.BoxGeometry(def.w - 0.35, 0.08, def.d - 0.35), toon(0xf6e2c4), 0, 0.08, 0, interior);
   floor.castShadow = false;
-  addMesh(new THREE.BoxGeometry(def.w - 0.8, 0.7, 0.55), toon(0xd9a066), 0, 0.45, -def.d * 0.22, interior);
-  if (def.action === 'snack') {
-    addMesh(new THREE.SphereGeometry(0.16, 8, 6), toon(0xf0b35a), -0.35, 0.92, -def.d * 0.22, interior);
-    addMesh(new THREE.TorusGeometry(0.14, 0.06, 6, 10), toon(0xff8fb8), 0.3, 0.92, -def.d * 0.22, interior);
-  } else if (def.action === 'read') {
-    addMesh(new THREE.BoxGeometry(0.18, 1.3, 1.4), toon(0x8b5a3a), -def.w * 0.32, 0.8, 0, interior);
-    addMesh(new THREE.BoxGeometry(0.18, 1.3, 1.4), toon(0x8b5a3a), def.w * 0.32, 0.8, 0, interior);
-    addMesh(new THREE.BoxGeometry(0.7, 0.08, 0.5), toon(0xfff4dc), 0, 0.55, 0.3, interior);
-  } else if (def.action === 'tea') {
-    addMesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 10), toon(0xfff4dc), -0.5, 0.5, 0.35, interior);
-    addMesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 10), toon(0xfff4dc), 0.55, 0.5, 0.2, interior);
-    addMesh(new THREE.CylinderGeometry(0.1, 0.08, 0.16, 8), toon(0xffffff), -0.5, 0.62, 0.35, interior);
+  const fallback = new THREE.Group();
+  fallback.userData.fallback = true;
+  if (def.type === 'shop') {
+    addMesh(new THREE.BoxGeometry(def.w - 0.8, 0.7, 0.55), toon(0xd9a066), 0, 0.45, -def.d * 0.22, interior);
+    if (def.action === 'snack') {
+      addMesh(new THREE.SphereGeometry(0.16, 8, 6), toon(0xf0b35a), -0.35, 0.92, -def.d * 0.22, interior);
+      addMesh(new THREE.TorusGeometry(0.14, 0.06, 6, 10), toon(0xff8fb8), 0.3, 0.92, -def.d * 0.22, interior);
+    } else if (def.action === 'read') {
+      addMesh(new THREE.BoxGeometry(0.18, 1.3, 1.4), toon(0x8b5a3a), -def.w * 0.32, 0.8, 0, fallback);
+      addMesh(new THREE.BoxGeometry(0.18, 1.3, 1.4), toon(0x8b5a3a), def.w * 0.32, 0.8, 0, fallback);
+    } else if (def.action === 'tea') {
+      addMesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 10), toon(0xfff4dc), -0.5, 0.5, 0.35, fallback);
+      addMesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 10), toon(0xfff4dc), 0.55, 0.5, 0.2, fallback);
+      addMesh(new THREE.CylinderGeometry(0.1, 0.08, 0.16, 8), toon(0xffffff), -0.5, 0.62, 0.35, fallback);
+    }
   } else {
-    addMesh(new THREE.BoxGeometry(0.9, 0.35, 0.55), toon(0xffd6a8), 0.4, 0.3, 0.35, interior);
-    addMesh(new THREE.BoxGeometry(0.7, 0.9, 0.18), toon(0xf0c36a), -0.6, 0.6, -0.2, interior);
+    addMesh(new THREE.BoxGeometry(0.9, 0.35, 0.55), toon(0xffd6a8), 0.4, 0.3, 0.35, fallback);
+    addMesh(new THREE.BoxGeometry(0.7, 0.9, 0.18), toon(0xf0c36a), -0.6, 0.6, -0.2, fallback);
   }
+  interior.add(fallback);
   const glow = new THREE.PointLight(0xffd9a0, 0.0, 6, 2);
   glow.position.set(0, 1.6, 0);
   interior.add(glow);
@@ -1284,6 +1289,133 @@ async function loadNatureKit() {
   } catch (error) {
     console.warn('Tiny Town nature kit failed to load.', error);
     log('Nature pack could not load, so the handmade trees stayed.');
+  }
+}
+
+const FURNITURE_MODELS = [
+  'Bed', 'BookCaseBooks', 'BookCaseLargeBooks', 'Chair', 'ChairCushioned',
+  'Closet', 'Lamp', 'Plant', 'Sofa', 'Stool', 'Table', 'Vase'
+];
+const furnitureLoader = new OBJLoader();
+let furnitureProtos = null;
+
+function furnitureColor(name = '') {
+  if (/sheet/i.test(name)) return 0xf3d7c4;
+  if (/white/i.test(name)) return 0xfff8ee;
+  if (/darkbrown|darkwood/i.test(name)) return 0x6b4226;
+  if (/wood/i.test(name)) return 0xc4844a;
+  if (/cover2/i.test(name)) return 0x3d6fe0;
+  if (/cover3/i.test(name)) return 0xe85d4c;
+  if (/cover4/i.test(name)) return 0x3cb371;
+  if (/pages/i.test(name)) return 0xfff4dc;
+  if (/sofa|^red$/i.test(name)) return 0xd4544a;
+  if (/green/i.test(name)) return 0x3cb371;
+  if (/metal/i.test(name)) return 0x5b6b86;
+  if (/top/i.test(name)) return 0xfff1b8;
+  if (/vase/i.test(name)) return 0x7ec8f0;
+  return 0xc4844a;
+}
+
+function stylizeFurniture(root) {
+  root.traverse(obj => {
+    if (!obj.isMesh) return;
+    const sources = Array.isArray(obj.material) ? obj.material : [obj.material];
+    const painted = sources.map(source => toon(furnitureColor(source?.name)));
+    obj.material = Array.isArray(obj.material) ? painted : painted[0];
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+    obj.userData.interior = true;
+  });
+}
+
+function loadFurnitureModel(name) {
+  return new Promise((resolve, reject) => {
+    furnitureLoader.load(`furniture/${name}.obj`, resolve, undefined, reject);
+  });
+}
+
+function cloneFurniture(name) {
+  const obj = furnitureProtos[name].clone(true);
+  obj.traverse(child => {
+    if (!child.isMesh) return;
+    child.material = Array.isArray(child.material) ? child.material.map(mat => mat.clone()) : child.material.clone();
+    child.castShadow = true;
+    child.receiveShadow = true;
+    child.userData.interior = true;
+  });
+  return obj;
+}
+
+function placeFurniture(interior, name, x, z, rotY = 0) {
+  const obj = cloneFurniture(name);
+  obj.position.set(x, 0.08, z);
+  obj.rotation.y = rotY;
+  interior.add(obj);
+  const box = new THREE.Box3().setFromObject(obj);
+  obj.position.y += 0.08 - box.min.y;
+  return obj;
+}
+
+function furnishPlace(place) {
+  const interior = place.interior;
+  if (!interior || !furnitureProtos) return;
+  interior.children.filter(child => child.userData.fallback || child.userData.packFurniture).forEach(child => interior.remove(child));
+  const pack = new THREE.Group();
+  pack.userData.packFurniture = true;
+  const w = place.w, d = place.d;
+  if (place.type === 'home') {
+    placeFurniture(pack, 'Bed', -w * 0.18, -d * 0.22, 0);
+    placeFurniture(pack, 'Closet', w * 0.32, -d * 0.28, Math.PI);
+    placeFurniture(pack, 'Lamp', w * 0.32, d * 0.18, 0);
+    placeFurniture(pack, 'Plant', -w * 0.32, d * 0.2, 0.4);
+  } else if (place.action === 'read') {
+    placeFurniture(pack, 'BookCaseLargeBooks', -w * 0.36, 0, 0);
+    placeFurniture(pack, 'BookCaseLargeBooks', w * 0.36, 0, Math.PI);
+    placeFurniture(pack, 'Table', 0, d * 0.2, 0);
+    placeFurniture(pack, 'Chair', -0.62, d * 0.2, 0);
+    placeFurniture(pack, 'Chair', 0.62, d * 0.2, Math.PI);
+  } else if (place.action === 'tea') {
+    placeFurniture(pack, 'Table', -0.55, 0.15, 0);
+    placeFurniture(pack, 'ChairCushioned', -0.55, 0.72, Math.PI / 2);
+    placeFurniture(pack, 'ChairCushioned', -0.55, -0.42, -Math.PI / 2);
+    placeFurniture(pack, 'Table', 0.7, 0.05, 0.2);
+    placeFurniture(pack, 'Stool', 0.7, 0.62, Math.PI);
+    placeFurniture(pack, 'Plant', w * 0.32, d * 0.22, 0);
+    placeFurniture(pack, 'Vase', -0.55, 0.15, 0);
+    pack.children[pack.children.length - 1].position.y += 0.62;
+  } else if (place.action === 'rest') {
+    placeFurniture(pack, 'Bed', -w * 0.2, -d * 0.2, 0);
+    placeFurniture(pack, 'Sofa', w * 0.26, 0.02, Math.PI);
+    placeFurniture(pack, 'Lamp', w * 0.32, d * 0.22, 0);
+    placeFurniture(pack, 'Table', 0.05, d * 0.18, 0);
+  } else {
+    placeFurniture(pack, 'Table', 0, d * 0.2, 0);
+    placeFurniture(pack, 'Stool', -0.62, d * 0.2, 0);
+    placeFurniture(pack, 'Stool', 0.62, d * 0.2, Math.PI);
+    placeFurniture(pack, 'Plant', w * 0.32, d * 0.2, 0.3);
+  }
+  interior.add(pack);
+}
+
+async function loadFurnitureKit() {
+  try {
+    const loaded = [];
+    for (const name of FURNITURE_MODELS) {
+      let root;
+      try {
+        root = await loadFurnitureModel(name);
+      } catch (error) {
+        root = await loadFurnitureModel(name);
+      }
+      stylizeFurniture(root);
+      loaded.push([name, root]);
+    }
+    furnitureProtos = Object.fromEntries(loaded);
+    places.forEach(furnishPlace);
+    log('Furniture pack pieces are in the shops and homes.');
+  } catch (error) {
+    console.warn('Tiny Town furniture pack failed to load.', error);
+    log('Furniture pack could not load, so the handmade room pieces stayed.');
   }
 }
 
@@ -2466,6 +2598,7 @@ function selfCheck() {
     console.warn('Tiny Town self-check: nearest resident lookup missed the resident underfoot.');
   }
   if (NATURE_MODELS.length !== 19) console.warn('Tiny Town self-check: nature kit model list changed unexpectedly.');
+  if (FURNITURE_MODELS.length !== 12) console.warn('Tiny Town self-check: furniture kit model list changed unexpectedly.');
   const home = homeOf('Alex');
   if (!home?.interior || !home.door || !home.w) console.warn('Tiny Town self-check: homes need an interior and doorway.');
   else {
@@ -2904,7 +3037,7 @@ window.addEventListener('resize', () => {
 applySeason();
 seasonTimer = 0;
 syncCloudSettings();
-loadNatureKit();
+loadNatureKit().finally(() => loadFurnitureKit());
 window.tinyTownDebug = {
   standAtDoor(name) {
     const place = places.find(p => p.name === name);
@@ -2919,6 +3052,11 @@ window.tinyTownDebug = {
     enterFirstPerson();
     lookPitch = -0.45;
     return true;
+  },
+  look(yaw, pitch = -0.35) {
+    lookYaw = yaw;
+    lookPitch = pitch;
+    return { yaw: lookYaw, pitch: lookPitch };
   },
   state() {
     return {
