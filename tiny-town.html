@@ -309,7 +309,7 @@ const skyDome = new THREE.Mesh(
 scene.add(skyDome);
 
 const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 220);
-camera.position.set(18, 26, 20);
+camera.position.set(22, 30, 24);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
@@ -387,19 +387,19 @@ const seasonDecor = [];
 const smokePuffs = [];
 let groundMat;
 let boat;
-const GRID = 49;
-const GRID_ORIGIN = -24;
+const GRID = 57;
+const GRID_ORIGIN = -28;
 
 function addObstacle(x, z, w, d) {
   obstacles.push({ x, z, w, d });
 }
 
 function inRiver(x, z) {
-  return z > 15.4 && z < 21.6 && Math.abs(x) > 2.15;
+  return z > 19.4 && z < 25.6 && Math.abs(x) > 2.15;
 }
 
 function isBlocked(x, z, pad = 0.5) {
-  if (Math.abs(x) > 23.5 || Math.abs(z) > 23.5) return true;
+  if (Math.abs(x) > 27.5 || Math.abs(z) > 27.5) return true;
   if (inRiver(x, z)) return true;
   return obstacles.some(o => Math.abs(x - o.x) < o.w / 2 + pad && Math.abs(z - o.z) < o.d / 2 + pad);
 }
@@ -426,7 +426,7 @@ function visitorPlaceAt(x, z) {
 }
 
 function isBlockedVisitor(x, z, pad = 0.5) {
-  if (Math.abs(x) > 23.5 || Math.abs(z) > 23.5) return true;
+  if (Math.abs(x) > 27.5 || Math.abs(z) > 27.5) return true;
   if (inRiver(x, z)) return true;
   return obstacles.some(o => {
     if (!(Math.abs(x - o.x) < o.w / 2 + pad && Math.abs(z - o.z) < o.d / 2 + pad)) return false;
@@ -436,7 +436,7 @@ function isBlockedVisitor(x, z, pad = 0.5) {
 }
 
 function clampTown(v) {
-  return THREE.MathUtils.clamp(v, -23, 23);
+  return THREE.MathUtils.clamp(v, -27, 27);
 }
 
 function cellWalkable(i, j) {
@@ -641,17 +641,17 @@ addFlat(0, 0, 5.4, 48, 0xc9845a, 0.03, tiledMap(dirtTex, 2.2, 16));
 addFlat(0, -2, 48, 5.4, 0xc9845a, 0.03, tiledMap(dirtTex, 16, 2.2));
 addFlat(0, 0, 13.4, 13.4, 0xe2c79a, 0.035, tiledMap(cobbleTex, 4.4, 4.4));
 addFlat(0, 0, 12.5, 12.5, 0xf0d7a8, 0.04, tiledMap(cobbleTex, 4, 4));
-addFlat(0, 18.5, 52, 6.4, 0x4fc3f7, 0.05, tiledMap(waterTex, 8, 2));
-addFlat(0, 15.2, 52, 0.7, 0xf4e2b8, 0.045, tiledMap(dirtTex, 16, 1));
-addFlat(0, 21.8, 52, 0.7, 0xf4e2b8, 0.045, tiledMap(dirtTex, 16, 1));
+addFlat(0, 22.5, 52, 6.4, 0x4fc3f7, 0.05, tiledMap(waterTex, 8, 2));
+addFlat(0, 19.2, 52, 0.7, 0xf4e2b8, 0.045, tiledMap(dirtTex, 16, 1));
+addFlat(0, 25.8, 52, 0.7, 0xf4e2b8, 0.045, tiledMap(dirtTex, 16, 1));
 
-const bridge = addMesh(new THREE.BoxGeometry(4.4, 0.28, 7.2), toon(0xd9a066, { map: tiledMap(woodTex, 2, 3) }), 0, 0.16, 18.5);
+const bridge = addMesh(new THREE.BoxGeometry(4.4, 0.28, 7.2), toon(0xd9a066, { map: tiledMap(woodTex, 2, 3) }), 0, 0.16, 22.5);
 bridge.castShadow = true;
 [-1.8, 1.8].forEach(x => {
-  addMesh(new THREE.BoxGeometry(0.16, 0.7, 7.2), toon(0xc4844a, { map: tiledMap(woodTex, 1, 3) }), x, 0.55, 18.5);
+  addMesh(new THREE.BoxGeometry(0.16, 0.7, 7.2), toon(0xc4844a, { map: tiledMap(woodTex, 1, 3) }), x, 0.55, 22.5);
 });
 for (let i = 0; i < 7; i++) {
-  addMesh(new THREE.BoxGeometry(4.2, 0.04, 0.12), toon(0xc48a4e, { map: tiledMap(woodTex, 2, 1) }), 0, 0.32, 15.4 + i * 1.05);
+  addMesh(new THREE.BoxGeometry(4.2, 0.04, 0.12), toon(0xc48a4e, { map: tiledMap(woodTex, 2, 1) }), 0, 0.32, 19.4 + i * 1.05);
 }
 
 const riverGeo = new THREE.PlaneGeometry(52, 5.6, 24, 6);
@@ -660,7 +660,7 @@ const riverWater = new THREE.Mesh(
   riverGeo,
   new THREE.MeshToonMaterial({ color: 0x39b6ef, map: tiledMap(waterTex, 7, 2), gradientMap: toonGradient, transparent: true, opacity: 0.9 })
 );
-riverWater.position.set(0, 0.08, 18.5);
+riverWater.position.set(0, 0.08, 22.5);
 scene.add(riverWater);
 waterMeshes.push(riverWater);
 
@@ -687,18 +687,18 @@ function addPath(x1, z1, x2, z2) {
 function addWindow(group, x, y, z, rotY = 0) {
   const mat = toon(0x8fd4f5, { emissive: 0x1a3344, emissiveIntensity: 0.12 });
   windowMats.push(mat);
-  const frame = addMesh(new THREE.BoxGeometry(0.86, 1.02, 0.1), toon(0xfff7ea, { map: tiledMap(woodTex, 1, 1) }), x, y, z, group);
+  const frame = addMesh(new THREE.BoxGeometry(1.04, 1.22, 0.1), toon(0xfff7ea, { map: tiledMap(woodTex, 1, 1) }), x, y, z, group);
   frame.rotation.y = rotY;
-  const win = addMesh(new THREE.PlaneGeometry(0.62, 0.76), mat, x, y, z, group);
+  const win = addMesh(new THREE.PlaneGeometry(0.78, 0.96), mat, x, y, z, group);
   win.rotation.y = rotY;
   win.translateZ(0.06);
-  const vBar = addMesh(new THREE.BoxGeometry(0.05, 0.76, 0.04), toon(0xfff7ea), x, y, z, group);
-  const hBar = addMesh(new THREE.BoxGeometry(0.62, 0.05, 0.04), toon(0xfff7ea), x, y, z, group);
+  const vBar = addMesh(new THREE.BoxGeometry(0.05, 0.96, 0.04), toon(0xfff7ea), x, y, z, group);
+  const hBar = addMesh(new THREE.BoxGeometry(0.78, 0.05, 0.04), toon(0xfff7ea), x, y, z, group);
   vBar.rotation.y = rotY;
   hBar.rotation.y = rotY;
   vBar.translateZ(0.08);
   hBar.translateZ(0.08);
-  const sill = addMesh(new THREE.BoxGeometry(0.96, 0.08, 0.16), toon(0xfff1d6), x, y - 0.54, z, group);
+  const sill = addMesh(new THREE.BoxGeometry(1.16, 0.08, 0.16), toon(0xfff1d6), x, y - 0.64, z, group);
   sill.rotation.y = rotY;
   if (Math.abs(rotY) < 0.01) {
     const box = addMesh(new THREE.BoxGeometry(0.7, 0.12, 0.16), toon(0xc4844a, { map: tiledMap(woodTex, 1, 1) }), x, y - 0.66, z, group);
@@ -711,10 +711,10 @@ function addWindow(group, x, y, z, rotY = 0) {
 }
 
 function addDoor(group, x, z, rotY, color) {
-  const door = addMesh(new THREE.BoxGeometry(0.78, 1.28, 0.1), toon(color, { map: tiledMap(woodTex, 1, 2) }), x, 0.66, z, group);
+  const door = addMesh(new THREE.BoxGeometry(1.18, 2.16, 0.12), toon(color, { map: tiledMap(woodTex, 1, 2) }), x, 1.1, z, group);
   door.rotation.y = rotY;
-  addMesh(new THREE.BoxGeometry(0.58, 0.42, 0.04), toon(color), x, 0.92, z, group).rotation.y = rotY;
-  const knob = addMesh(new THREE.SphereGeometry(0.06, 8, 6), toon(0xffd36a), x, 0.64, z, group);
+  addMesh(new THREE.BoxGeometry(0.86, 0.62, 0.04), toon(color), x, 1.48, z, group).rotation.y = rotY;
+  const knob = addMesh(new THREE.SphereGeometry(0.07, 8, 6), toon(0xffd36a), x, 1.08, z, group);
   knob.rotation.y = rotY;
   knob.translateZ(0.08);
   knob.translateX(0.24);
@@ -772,7 +772,7 @@ function addInterior(group, def) {
   }
   interior.add(fallback);
   const glow = new THREE.PointLight(0xffd9a0, 0.0, 6, 2);
-  glow.position.set(0, 1.6, 0);
+  glow.position.set(0, 2.6, 0);
   interior.add(glow);
   interior.userData.glow = glow;
   group.add(interior);
@@ -806,10 +806,10 @@ function refreshPlaceOpen(place) {
 }
 
 function addAwning(group, w, d, color) {
-  const awning = addMesh(new THREE.BoxGeometry(w * 0.94, 0.1, 1.15), toon(color), 0, 2.2, d / 2 + 0.52, group);
+  const awning = addMesh(new THREE.BoxGeometry(w * 0.94, 0.12, 1.35), toon(color), 0, 2.85, d / 2 + 0.62, group);
   awning.rotation.x = 0.16;
   for (let i = -2; i <= 2; i++) {
-    addMesh(new THREE.BoxGeometry(0.18, 0.12, 1.16), toon(0xfff4dc), i * 0.42, 2.2, d / 2 + 0.52, group).rotation.x = 0.16;
+    addMesh(new THREE.BoxGeometry(0.2, 0.14, 1.36), toon(0xfff4dc), i * 0.52, 2.85, d / 2 + 0.62, group).rotation.x = 0.16;
   }
 }
 
@@ -858,7 +858,7 @@ function createBuilding(def) {
 
   const floors = Math.max(1, Math.floor(h / 2.15));
   for (let f = 0; f < floors; f++) {
-    const y = 1.55 + f * 1.7;
+    const y = 2.55 + f * 1.9;
     addWindow(group, -w * 0.28, y, d / 2 + 0.04, 0);
     addWindow(group, w * 0.28, y, d / 2 + 0.04, 0);
     addWindow(group, 0, y, -d / 2 - 0.04, Math.PI);
@@ -868,7 +868,7 @@ function createBuilding(def) {
     const plaque = addMesh(
       new THREE.PlaneGeometry(1.9, 0.46),
       new THREE.MeshBasicMaterial({ map: makeSignTexture(sign || name, accent) }),
-      0, 2.78, d / 2 + 0.08, group
+      0, 3.42, d / 2 + 0.08, group
     );
     plaque.castShadow = false;
   }
@@ -879,7 +879,7 @@ function createBuilding(def) {
   const swap = Math.abs(Math.sin(facing)) > 0.5;
   addObstacle(x, z, swap ? d : w, swap ? w : d);
 
-  const doorWorld = new THREE.Vector3(0, 0, d / 2 + 1.15).applyAxisAngle(new THREE.Vector3(0, 1, 0), facing);
+  const doorWorld = new THREE.Vector3(0, 0, d / 2 + 1.45).applyAxisAngle(new THREE.Vector3(0, 1, 0), facing);
   doorWorld.x += x;
   doorWorld.z += z;
 
@@ -907,35 +907,35 @@ function createClockTower() {
   );
   face.castShadow = false;
   addMesh(new THREE.BoxGeometry(0.7, 1.3, 0.1), toon(0xf08a4b), 0, 0.67, 1.64, group);
-  group.position.set(0, 0, -15.4);
+  group.position.set(0, 0, -18.6);
   scene.add(group);
-  addObstacle(0, -15.4, 3.2, 3.2);
+  addObstacle(0, -18.6, 3.2, 3.2);
   places.push({
-    name: 'Clock Tower', type: 'landmark', x: 0, z: -15.4,
-    door: new THREE.Vector3(0, 0, -13.2), action: 'visit'
+    name: 'Clock Tower', type: 'landmark', x: 0, z: -18.6,
+    door: new THREE.Vector3(0, 0, -16.4), action: 'visit'
   });
-  addPath(0, -13.2, 0, -2.7);
+  addPath(0, -16.4, 0, -2.7);
 }
 createClockTower();
 
 const buildingDefs = [
-  { name: 'Bluebird Bakery', type: 'shop', sign: 'Bakery', action: 'snack', x: 8.6, z: -8.4, w: 4.5, d: 4.0, h: 3.7, wall: 0xffe08a, roof: 0xff8a3d, roofStyle: 'flat', accent: 0xff6b4a, prop: 'bread' },
-  { name: 'Harbor Books', type: 'shop', sign: 'Books', action: 'read', x: -8.6, z: -8.4, w: 4.4, d: 4.0, h: 4.5, wall: 0x8ec5ff, roof: 0x3d6fe0, roofStyle: 'gable', accent: 0x3d6fe0, prop: 'book' },
-  { name: 'Tea Room', type: 'shop', sign: 'Tea', action: 'tea', x: 8.6, z: 8.2, w: 4.3, d: 3.9, h: 3.6, wall: 0xb8f0c8, roof: 0x3ecf8e, roofStyle: 'flat', accent: 0x2fbf7a, prop: 'cup' },
-  { name: 'Donut Hut', type: 'shop', sign: 'Donuts', action: 'snack', x: -8.6, z: 8.2, w: 4.4, d: 3.9, h: 3.5, wall: 0xffc1dc, roof: 0xff6fa8, roofStyle: 'flat', accent: 0xff6fa8, prop: 'donut' },
-  { name: 'Lantern Inn', type: 'shop', sign: 'Inn', action: 'rest', x: -15.6, z: 0, w: 4.6, d: 4.3, h: 5.0, wall: 0xffd2a8, roof: 0xff6b4a, roofStyle: 'hip', accent: 0xe85d4c },
-  { name: 'Market Stall', type: 'shop', sign: 'Market', action: 'snack', x: 15.6, z: 0, w: 4.8, d: 3.7, h: 3.3, wall: 0xffe3b0, roof: 0xffb347, roofStyle: 'flat', accent: 0xff9f43 },
-  { name: 'Rose Cottage', type: 'home', homeOf: 'Alex', x: -14.4, z: -8.6, w: 3.8, d: 3.7, h: 3.6, wall: 0xffc9d6, roof: 0xff6b8a, roofStyle: 'gable' },
-  { name: 'Moss House', type: 'home', homeOf: 'Sam', x: 14.4, z: -8.6, w: 3.8, d: 3.7, h: 3.8, wall: 0xc9f0b8, roof: 0x3cb371, roofStyle: 'hip' },
-  { name: 'Pine Cottage', type: 'home', homeOf: 'Jordan', x: -14.4, z: 8.8, w: 3.7, d: 3.6, h: 3.5, wall: 0xfff0c2, roof: 0x5b8def, roofStyle: 'gable' },
-  { name: 'Sunflower Home', type: 'home', homeOf: 'Riley', x: 14.4, z: 8.8, w: 3.8, d: 3.7, h: 3.6, wall: 0xffe59a, roof: 0xff9f43, roofStyle: 'hip' },
-  { name: 'Lavender House', type: 'home', homeOf: 'Casey', x: 0, z: 12.4, w: 4.0, d: 3.6, h: 3.7, wall: 0xdcc6ff, roof: 0x9b6bff, roofStyle: 'gable' }
+  { name: 'Bluebird Bakery', type: 'shop', sign: 'Bakery', action: 'snack', x: 10.8, z: -10.2, w: 7.4, d: 6.8, h: 5.4, wall: 0xffe08a, roof: 0xff8a3d, roofStyle: 'flat', accent: 0xff6b4a, prop: 'bread' },
+  { name: 'Harbor Books', type: 'shop', sign: 'Books', action: 'read', x: -10.8, z: -10.2, w: 7.2, d: 6.8, h: 5.8, wall: 0x8ec5ff, roof: 0x3d6fe0, roofStyle: 'gable', accent: 0x3d6fe0, prop: 'book' },
+  { name: 'Tea Room', type: 'shop', sign: 'Tea', action: 'tea', x: 10.8, z: 10.2, w: 7.2, d: 6.6, h: 5.4, wall: 0xb8f0c8, roof: 0x3ecf8e, roofStyle: 'flat', accent: 0x2fbf7a, prop: 'cup' },
+  { name: 'Donut Hut', type: 'shop', sign: 'Donuts', action: 'snack', x: -10.8, z: 10.2, w: 7.2, d: 6.6, h: 5.2, wall: 0xffc1dc, roof: 0xff6fa8, roofStyle: 'flat', accent: 0xff6fa8, prop: 'donut' },
+  { name: 'Lantern Inn', type: 'shop', sign: 'Inn', action: 'rest', x: -18.6, z: 0, w: 8.0, d: 7.4, h: 6.6, wall: 0xffd2a8, roof: 0xff6b4a, roofStyle: 'hip', accent: 0xe85d4c },
+  { name: 'Market Stall', type: 'shop', sign: 'Market', action: 'snack', x: 18.6, z: 0, w: 8.0, d: 6.8, h: 5.2, wall: 0xffe3b0, roof: 0xffb347, roofStyle: 'flat', accent: 0xff9f43 },
+  { name: 'Rose Cottage', type: 'home', homeOf: 'Alex', x: -17.6, z: -10.8, w: 6.8, d: 6.4, h: 5.4, wall: 0xffc9d6, roof: 0xff6b8a, roofStyle: 'gable' },
+  { name: 'Moss House', type: 'home', homeOf: 'Sam', x: 18.2, z: -10.8, w: 6.8, d: 6.4, h: 5.6, wall: 0xc9f0b8, roof: 0x3cb371, roofStyle: 'hip' },
+  { name: 'Pine Cottage', type: 'home', homeOf: 'Jordan', x: -17.6, z: 11.0, w: 6.6, d: 6.2, h: 5.2, wall: 0xfff0c2, roof: 0x5b8def, roofStyle: 'gable' },
+  { name: 'Sunflower Home', type: 'home', homeOf: 'Riley', x: 18.2, z: 11.0, w: 6.8, d: 6.4, h: 5.4, wall: 0xffe59a, roof: 0xff9f43, roofStyle: 'hip' },
+  { name: 'Lavender House', type: 'home', homeOf: 'Casey', x: 0, z: 14.8, w: 7.0, d: 6.4, h: 5.4, wall: 0xdcc6ff, roof: 0x9b6bff, roofStyle: 'gable' }
 ];
 buildingDefs.forEach(createBuilding);
 
 places.push(
   { name: 'Town Plaza', type: 'plaza', x: 0, z: 0, door: new THREE.Vector3(0, 0, 2.4), action: 'visit' },
-  { name: 'Sugar River', type: 'pond', x: 6.5, z: 14.4, door: new THREE.Vector3(6.5, 0, 14.2), action: 'watch' }
+  { name: 'Sugar River', type: 'pond', x: 6.5, z: 18.4, door: new THREE.Vector3(6.5, 0, 18.2), action: 'watch' }
 );
 
 scene.traverse(obj => {
@@ -967,7 +967,7 @@ function createBoat() {
   addMesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 6), toon(0x8b5a3a), 0.1, 1.05, 0, group);
   const sail = addMesh(new THREE.ConeGeometry(0.55, 1.05, 3), toon(0xfff7ea), 0.1, 1.4, 0, group);
   sail.rotation.z = Math.PI;
-  group.position.set(-10, 0.12, 18.5);
+  group.position.set(-10, 0.12, 22.5);
   scene.add(group);
   boat = group;
 }
@@ -1097,9 +1097,9 @@ function createTree(x, z, kind = 'round') {
 
 const treeSpots = [
   [-4.6, -4.8, 'round'], [4.7, -4.6, 'lime'], [-4.8, 4.6, 'blossom'], [4.6, 4.8, 'round'],
-  [-18, -4, 'pine'], [18, -4, 'pine'], [-18, 5, 'blossom'], [18, 5, 'lime'],
-  [-6, -18, 'round'], [6, -18, 'pine'], [-19, -16, 'pine'], [19, -16, 'round'],
-  [-20, 12, 'blossom'], [20, 12, 'lime'], [10, 13.6, 'round'], [-10, 13.6, 'blossom']
+  [-22, -4, 'pine'], [22, -4, 'pine'], [-22, 5, 'blossom'], [22, 5, 'lime'],
+  [-6, -20, 'round'], [6, -20, 'pine'], [-23, -18, 'pine'], [23, -18, 'round'],
+  [-23, 16, 'blossom'], [23, 16, 'lime'], [8, 17.2, 'round'], [-8, 17.2, 'blossom']
 ];
 treeSpots.forEach(([x, z, kind]) => { if (!isBlocked(x, z, 1.2)) createTree(x, z, kind); });
 
@@ -1117,8 +1117,8 @@ function createFlower(x, z, color) {
 }
 const flowerColors = [0xffe066, 0xff8fab, 0xfff6ea, 0xc9a0ff, 0xffb347];
 for (let i = 0; i < 40; i++) {
-  const x = (hash(i + 90) - 0.5) * 36;
-  const z = (hash(i + 120) - 0.5) * 28;
+  const x = (hash(i + 90) - 0.5) * 44;
+  const z = (hash(i + 120) - 0.5) * 36;
   if (Math.abs(x) < 6.4 && Math.abs(z) < 6.4) continue;
   if (isBlocked(x, z, 0.35) || inRiver(x, z)) continue;
   createFlower(x, z, flowerColors[i % flowerColors.length]);
@@ -1294,35 +1294,24 @@ async function loadNatureKit() {
 }
 
 const FURNITURE_MODELS = [
-  'Bed', 'BookCaseBooks', 'BookCaseLargeBooks', 'Chair', 'ChairCushioned',
-  'Closet', 'Lamp', 'Plant', 'Sofa', 'Stool', 'Table', 'Vase'
+  'bed_single_A', 'table_medium', 'table_small', 'chair_A', 'chair_stool',
+  'cabinet_medium', 'shelf_B_large', 'lamp_standing', 'lamp_table', 'armchair',
+  'rug_rectangle_A', 'cactus_medium_A'
 ];
-const furnitureLoader = new OBJLoader();
+const furnitureLoader = new GLTFLoader();
 let furnitureProtos = null;
-
-function furnitureColor(name = '') {
-  if (/sheet/i.test(name)) return 0xf3d7c4;
-  if (/white/i.test(name)) return 0xfff8ee;
-  if (/darkbrown|darkwood/i.test(name)) return 0x6b4226;
-  if (/wood/i.test(name)) return 0xc4844a;
-  if (/cover2/i.test(name)) return 0x3d6fe0;
-  if (/cover3/i.test(name)) return 0xe85d4c;
-  if (/cover4/i.test(name)) return 0x3cb371;
-  if (/pages/i.test(name)) return 0xfff4dc;
-  if (/sofa|^red$/i.test(name)) return 0xd4544a;
-  if (/green/i.test(name)) return 0x3cb371;
-  if (/metal/i.test(name)) return 0x5b6b86;
-  if (/top/i.test(name)) return 0xfff1b8;
-  if (/vase/i.test(name)) return 0x7ec8f0;
-  return 0xc4844a;
-}
 
 function stylizeFurniture(root) {
   root.traverse(obj => {
     if (!obj.isMesh) return;
-    const sources = Array.isArray(obj.material) ? obj.material : [obj.material];
-    const painted = sources.map(source => toon(furnitureColor(source?.name)));
-    obj.material = Array.isArray(obj.material) ? painted : painted[0];
+    const src = obj.material;
+    obj.material = new THREE.MeshToonMaterial({
+      name: src.name,
+      map: src.map || null,
+      color: 0xffffff,
+      gradientMap: toonGradient,
+      side: THREE.DoubleSide
+    });
     obj.castShadow = true;
     obj.receiveShadow = true;
     obj.userData.interior = true;
@@ -1331,7 +1320,7 @@ function stylizeFurniture(root) {
 
 function loadFurnitureModel(name) {
   return new Promise((resolve, reject) => {
-    furnitureLoader.load(`furniture/${name}.obj`, resolve, undefined, reject);
+    furnitureLoader.load(`furniture/${name}.gltf`, gltf => resolve(gltf.scene), undefined, reject);
   });
 }
 
@@ -1365,35 +1354,39 @@ function furnishPlace(place) {
   pack.userData.packFurniture = true;
   const w = place.w, d = place.d;
   if (place.type === 'home') {
-    placeFurniture(pack, 'Bed', -w * 0.18, -d * 0.22, 0);
-    placeFurniture(pack, 'Closet', w * 0.32, -d * 0.28, Math.PI);
-    placeFurniture(pack, 'Lamp', w * 0.32, d * 0.18, 0);
-    placeFurniture(pack, 'Plant', -w * 0.32, d * 0.2, 0.4);
+    placeFurniture(pack, 'bed_single_A', -w * 0.18, -d * 0.12, 0);
+    placeFurniture(pack, 'cabinet_medium', w * 0.32, -d * 0.28, Math.PI);
+    placeFurniture(pack, 'lamp_standing', w * 0.32, d * 0.22, 0);
+    placeFurniture(pack, 'cactus_medium_A', -w * 0.32, d * 0.22, 0.4);
+    placeFurniture(pack, 'rug_rectangle_A', 0.1, 0.15, 0);
   } else if (place.action === 'read') {
-    placeFurniture(pack, 'BookCaseLargeBooks', -w * 0.36, 0, 0);
-    placeFurniture(pack, 'BookCaseLargeBooks', w * 0.36, 0, Math.PI);
-    placeFurniture(pack, 'Table', 0, d * 0.2, 0);
-    placeFurniture(pack, 'Chair', -0.62, d * 0.2, 0);
-    placeFurniture(pack, 'Chair', 0.62, d * 0.2, Math.PI);
+    placeFurniture(pack, 'shelf_B_large', -w * 0.34, 0, 0);
+    placeFurniture(pack, 'shelf_B_large', w * 0.34, 0, Math.PI);
+    placeFurniture(pack, 'table_small', 0, d * 0.18, 0);
+    placeFurniture(pack, 'chair_A', -1.15, d * 0.18, 0);
+    placeFurniture(pack, 'chair_A', 1.15, d * 0.18, Math.PI);
+    placeFurniture(pack, 'lamp_table', 0, d * 0.18, 0);
+    pack.children[pack.children.length - 1].position.y += 1.02;
   } else if (place.action === 'tea') {
-    placeFurniture(pack, 'Table', -0.55, 0.15, 0);
-    placeFurniture(pack, 'ChairCushioned', -0.55, 0.72, Math.PI / 2);
-    placeFurniture(pack, 'ChairCushioned', -0.55, -0.42, -Math.PI / 2);
-    placeFurniture(pack, 'Table', 0.7, 0.05, 0.2);
-    placeFurniture(pack, 'Stool', 0.7, 0.62, Math.PI);
-    placeFurniture(pack, 'Plant', w * 0.32, d * 0.22, 0);
-    placeFurniture(pack, 'Vase', -0.55, 0.15, 0);
-    pack.children[pack.children.length - 1].position.y += 0.62;
+    placeFurniture(pack, 'table_small', -1.15, 0.2, 0);
+    placeFurniture(pack, 'chair_A', -1.15, 1.15, Math.PI);
+    placeFurniture(pack, 'chair_A', -1.15, -0.75, 0);
+    placeFurniture(pack, 'table_small', 1.2, 0.15, 0);
+    placeFurniture(pack, 'chair_stool', 1.2, 1.05, Math.PI);
+    placeFurniture(pack, 'cactus_medium_A', w * 0.32, d * 0.22, 0);
+    placeFurniture(pack, 'lamp_table', -1.15, 0.2, 0);
+    pack.children[pack.children.length - 1].position.y += 1.02;
   } else if (place.action === 'rest') {
-    placeFurniture(pack, 'Bed', -w * 0.2, -d * 0.2, 0);
-    placeFurniture(pack, 'Sofa', w * 0.26, 0.02, Math.PI);
-    placeFurniture(pack, 'Lamp', w * 0.32, d * 0.22, 0);
-    placeFurniture(pack, 'Table', 0.05, d * 0.18, 0);
+    placeFurniture(pack, 'bed_single_A', -w * 0.2, -d * 0.12, 0);
+    placeFurniture(pack, 'armchair', w * 0.26, 0.05, Math.PI);
+    placeFurniture(pack, 'lamp_standing', w * 0.32, d * 0.22, 0);
+    placeFurniture(pack, 'table_small', 0.15, d * 0.16, 0);
+    placeFurniture(pack, 'rug_rectangle_A', 0.2, 0.2, Math.PI / 2);
   } else {
-    placeFurniture(pack, 'Table', 0, d * 0.2, 0);
-    placeFurniture(pack, 'Stool', -0.62, d * 0.2, 0);
-    placeFurniture(pack, 'Stool', 0.62, d * 0.2, Math.PI);
-    placeFurniture(pack, 'Plant', w * 0.32, d * 0.2, 0.3);
+    placeFurniture(pack, 'table_medium', 0, d * 0.12, 0);
+    placeFurniture(pack, 'chair_stool', -1.25, d * 0.12, 0);
+    placeFurniture(pack, 'chair_stool', 1.25, d * 0.12, Math.PI);
+    placeFurniture(pack, 'cactus_medium_A', w * 0.32, d * 0.22, 0.3);
   }
   interior.add(pack);
 }
@@ -1413,10 +1406,10 @@ async function loadFurnitureKit() {
     }
     furnitureProtos = Object.fromEntries(loaded);
     places.forEach(furnishPlace);
-    log('Furniture pack pieces are in the shops and homes.');
+    log('KayKit furniture is in the shops and homes.');
   } catch (error) {
     console.warn('Tiny Town furniture pack failed to load.', error);
-    log('Furniture pack could not load, so the handmade room pieces stayed.');
+    log('KayKit furniture could not load, so the handmade room pieces stayed.');
   }
 }
 
@@ -1548,12 +1541,12 @@ function placeDungeon(name, x, z, scale, rot = 0) {
 }
 
 function plantDungeonKit() {
-  placeDungeon('crates_stacked', 13.3, 2.85, 0.52, 0.2);
-  placeDungeon('barrel_small', 14.8, 2.95, 0.82, 0.4);
-  placeDungeon('keg', 16.7, 2.9, 0.5, -0.3);
-  placeDungeon('barrel_small', 8.55, -5.55, 0.82, 0.8);
-  placeDungeon('chest', -13.05, 3.05, 0.7, 0.5);
-  placeDungeon('trunk_medium_A', -15.55, -3.15, 0.96, 0.25);
+  placeDungeon('crates_stacked', 16.2, 4.15, 0.52, 0.2);
+  placeDungeon('barrel_small', 17.7, 4.25, 0.82, 0.4);
+  placeDungeon('keg', 19.6, 4.2, 0.5, -0.3);
+  placeDungeon('barrel_small', 10.8, -6.35, 0.82, 0.8);
+  placeDungeon('chest', -16.15, 4.35, 0.7, 0.5);
+  placeDungeon('trunk_medium_A', -18.6, -4.55, 0.96, 0.25);
 }
 
 async function loadDungeonKit() {
@@ -1573,6 +1566,53 @@ async function loadDungeonKit() {
   }
 }
 
+const PROP_MODELS = ['building_well_blue', 'barrel', 'flag_red', 'Wood_Planks_Stack_Small', 'anvil'];
+const propLoader = new GLTFLoader();
+let propProtos = null;
+
+function loadPropModel(name) {
+  return new Promise((resolve, reject) => {
+    propLoader.load(`props/${name}.gltf`, resolve, undefined, reject);
+  });
+}
+
+function placeProp(name, x, z, scale, rot = 0) {
+  const obj = propProtos[name].clone(true);
+  obj.rotation.y = rot;
+  obj.scale.setScalar(scale);
+  const box = new THREE.Box3().setFromObject(obj);
+  obj.position.set(x, -box.min.y, z);
+  scene.add(obj);
+  const size = box.getSize(new THREE.Vector3());
+  addObstacle(x, z, Math.max(0.45, size.x), Math.max(0.45, size.z));
+  return obj;
+}
+
+function plantTownProps() {
+  placeProp('building_well_blue', 5.4, -5.2, 2.4, 0.2);
+  placeProp('flag_red', -5.6, 5.1, 6.2, -0.3);
+  placeProp('barrel', 17.4, -4.35, 3.6, 0.4);
+  placeProp('Wood_Planks_Stack_Small', 16.6, -4.5, 1.5, 0.15);
+  placeProp('anvil', -16.5, -4.4, 1.15, 0.5);
+}
+
+async function loadTownProps() {
+  try {
+    const loaded = [];
+    for (const name of PROP_MODELS) {
+      const gltf = await loadWithRetry(() => loadPropModel(name));
+      stylizeCharacter(gltf.scene);
+      loaded.push([name, gltf.scene]);
+    }
+    propProtos = Object.fromEntries(loaded);
+    plantTownProps();
+    log('A well, flag, barrel, lumber, and anvil are around town.');
+  } catch (error) {
+    console.warn('Tiny Town outdoor props failed to load.', error);
+    log('Outdoor prop packs could not load.');
+  }
+}
+
 function createBench(x, z, rot = 0) {
   const group = new THREE.Group();
   addMesh(new THREE.BoxGeometry(1.45, 0.12, 0.44), toon(0xf0b35a, { map: tiledMap(woodTex, 2, 1) }), 0, 0.42, 0, group);
@@ -1584,7 +1624,7 @@ function createBench(x, z, rot = 0) {
 }
 createBench(-3.6, 3.8, 0.35);
 createBench(3.7, -3.6, Math.PI + 0.25);
-createBench(6.4, 13.5, Math.PI);
+createBench(6.4, 17.6, Math.PI);
 
 function createLamp(x, z) {
   const group = new THREE.Group();
@@ -1598,7 +1638,7 @@ function createLamp(x, z) {
   scene.add(group);
   lampLights.push({ light, mat: lampMat });
 }
-[[-3.4, -3.4], [3.4, -3.4], [-3.4, 3.4], [3.4, 3.4], [0, -8.4], [0, 8.2], [-8.2, 0], [8.2, 0], [-2.4, 14.4], [2.4, 14.4]].forEach(([x, z]) => createLamp(x, z));
+[[-3.4, -3.4], [3.4, -3.4], [-3.4, 3.4], [3.4, 3.4], [0, -8.4], [0, 8.2], [-8.2, 0], [8.2, 0], [-5.6, 10.8], [5.6, 10.8]].forEach(([x, z]) => createLamp(x, z));
 
 const clouds = [];
 function createCloud(x, y, z, s) {
@@ -1743,6 +1783,24 @@ function askAI(prompt, maxTokens = 140) {
   });
 }
 
+let forestAudio = null;
+let rainAudio = null;
+let nightAudio = null;
+
+function makeLoop(src, volume) {
+  const audio = new Audio(src);
+  audio.loop = true;
+  audio.volume = volume;
+  return audio;
+}
+
+function playUiSound(src, volume = 0.35) {
+  if (!soundOn) return;
+  const audio = new Audio(src);
+  audio.volume = volume;
+  audio.play().catch(() => {});
+}
+
 function ensureAudio() {
   if (audioCtx) return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1782,6 +1840,13 @@ function ensureAudio() {
   windGain.gain.value = 0.0;
   wind.connect(windFilter).connect(windGain).connect(audioCtx.destination);
   wind.start();
+
+  forestAudio = makeLoop('audio/forest.mp3', 0.0);
+  rainAudio = makeLoop('audio/rain.mp3', 0.0);
+  nightAudio = makeLoop('audio/night.mp3', 0.0);
+  forestAudio.play().catch(() => {});
+  rainAudio.play().catch(() => {});
+  nightAudio.play().catch(() => {});
 }
 
 function chirp(freq, dur = 0.12, type = 'sine', vol = 0.04) {
@@ -1801,9 +1866,12 @@ function updateSound() {
   if (!soundOn || !audioCtx) return;
   const night = dayInfo().night;
   const indoors = !!visitorInsidePlace;
-  riverGain.gain.value = indoors ? 0.012 : 0.035;
-  rainGain.gain.value = weather === 'rain' ? (indoors ? 0.02 : 0.05) : 0.0;
-  windGain.gain.value = indoors ? 0.004 : night ? 0.008 : 0.014;
+  riverGain.gain.value = indoors ? 0.008 : 0.022;
+  rainGain.gain.value = 0.0;
+  windGain.gain.value = indoors ? 0.002 : 0.006;
+  if (forestAudio) forestAudio.volume = weather === 'rain' ? (indoors ? 0.06 : 0.12) : (indoors ? 0.1 : 0.26);
+  if (rainAudio) rainAudio.volume = weather === 'rain' ? (indoors ? 0.12 : 0.34) : 0.0;
+  if (nightAudio) nightAudio.volume = night && weather !== 'rain' ? (indoors ? 0.08 : 0.22) : 0.0;
   if (night) {
     if (Math.random() < 0.03) chirp(3600 + Math.random() * 900, 0.05, 'square', 0.012);
   } else if (weather !== 'rain' && Math.random() < 0.018) {
@@ -1966,8 +2034,10 @@ function updateVisitorInside() {
     visitorInsidePlace.visitorInside = false;
     refreshPlaceOpen(visitorInsidePlace);
   }
+  const entered = !!next && visitorInsidePlace !== next;
   visitorInsidePlace = next;
   if (next) {
+    if (entered) playUiSound('audio/door-open.ogg', 0.38);
     next.visitorInside = true;
     refreshPlaceOpen(next);
     peek.textContent = `Inside ${next.name}`;
@@ -2783,6 +2853,7 @@ function selfCheck() {
   }
   if (NATURE_MODELS.length !== 19) console.warn('Tiny Town self-check: nature kit model list changed unexpectedly.');
   if (FURNITURE_MODELS.length !== 12) console.warn('Tiny Town self-check: furniture kit model list changed unexpectedly.');
+  if (PROP_MODELS.length !== 5) console.warn('Tiny Town self-check: outdoor prop list changed unexpectedly.');
   if (CHARACTER_BODIES.length !== 6) console.warn('Tiny Town self-check: character kit lists changed unexpectedly.');
   if (DUNGEON_MODELS.length !== 5) console.warn('Tiny Town self-check: dungeon kit model list changed unexpectedly.');
   if (!CHARACTER_LOOKS.Alex || !CHARACTER_LOOKS.You) console.warn('Tiny Town self-check: residents and the visitor need character looks.');
@@ -2960,6 +3031,14 @@ document.getElementById('soundBtn').onclick = () => {
   if (soundOn) {
     ensureAudio();
     audioCtx.resume();
+    playUiSound('audio/ui-select.ogg', 0.4);
+    forestAudio?.play().catch(() => {});
+    rainAudio?.play().catch(() => {});
+    nightAudio?.play().catch(() => {});
+  } else {
+    forestAudio?.pause();
+    rainAudio?.pause();
+    nightAudio?.pause();
   }
   document.getElementById('soundBtn').textContent = soundOn ? 'Sound: on' : 'Sound: off';
 };
@@ -3224,7 +3303,7 @@ window.addEventListener('resize', () => {
 applySeason();
 seasonTimer = 0;
 syncCloudSettings();
-loadNatureKit().finally(() => loadFurnitureKit().finally(() => loadCharacterKit().finally(() => loadDungeonKit())));
+loadNatureKit().finally(() => loadFurnitureKit().finally(() => loadCharacterKit().finally(() => loadDungeonKit().finally(() => loadTownProps()))));
 window.tinyTownDebug = {
   standAtDoor(name) {
     const place = places.find(p => p.name === name);
