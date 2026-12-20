@@ -2004,6 +2004,10 @@ function damp(current, target, lambda, dt) {
   return THREE.MathUtils.lerp(current, target, 1 - Math.exp(-lambda * dt));
 }
 
+function yawAfterTurn(yaw, turnRate, dt) {
+  return yaw - turnRate * dt;
+}
+
 function tankFromKeys(held) {
   let forward = 0, turn = 0;
   if (held.KeyW || held.ArrowUp) forward += 1;
@@ -2238,10 +2242,10 @@ function moveVisitorTank(dt, input) {
   visitorManual = true;
   visitorTurnRate = damp(visitorTurnRate, input.turn * TURN_SPEED, TURN_ACCEL, dt);
   if (firstPerson) {
-    lookYaw += visitorTurnRate * dt;
+    lookYaw = yawAfterTurn(lookYaw, visitorTurnRate, dt);
     visitorYaw = lookYaw;
   } else {
-    visitorYaw += visitorTurnRate * dt;
+    visitorYaw = yawAfterTurn(visitorYaw, visitorTurnRate, dt);
   }
   visitorSpeed = damp(visitorSpeed, input.forward * WALK_SPEED, MOVE_ACCEL, dt);
   if (Math.abs(visitorSpeed) < 0.02 && Math.abs(input.forward) < 0.02) visitorSpeed = 0;
@@ -3075,6 +3079,8 @@ function selfCheck() {
   const walkForward = tankFromKeys({ KeyW: true, ArrowUp: true });
   if (leftTurn.turn !== -1 || leftTurn.forward !== 0) console.warn('Tiny Town self-check: A should turn left.');
   if (rightTurn.turn !== 1 || rightTurn.forward !== 0) console.warn('Tiny Town self-check: right arrow should turn right.');
+  if (yawAfterTurn(0, rightTurn.turn * TURN_SPEED, 0.1) >= 0) console.warn('Tiny Town self-check: turning right should decrease yaw while facing +Z.');
+  if (yawAfterTurn(0, leftTurn.turn * TURN_SPEED, 0.1) <= 0) console.warn('Tiny Town self-check: turning left should increase yaw while facing +Z.');
   if (walkForward.forward !== 1 || walkForward.turn !== 0) console.warn('Tiny Town self-check: W and Up should walk forward.');
   if (strongerAxis(0.2, -0.8) !== -0.8) console.warn('Tiny Town self-check: stronger input axis should win.');
   const home = homeOf('Alex');
