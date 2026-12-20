@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <title>Tiny Town - AI Agents</title>
 <style>
   :root {
@@ -13,13 +13,20 @@
     --accent: #ffe08a;
   }
   * { box-sizing: border-box; }
-  body {
+  html, body {
     margin: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
     overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
     background: #7ec8f0;
     font-family: "Trebuchet MS", "Avenir Next", system-ui, sans-serif;
     color: var(--text);
   }
+  canvas { touch-action: none; display: block; }
+  input, select, textarea { touch-action: manipulation; user-select: text; -webkit-user-select: text; }
   .panel {
     background: var(--panel);
     border: 1px solid var(--panel-border);
@@ -104,10 +111,88 @@
   #talkWho { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
   #talkLog { max-height: 92px; overflow-y: auto; line-height: 1.4; margin-bottom: 6px; }
   #talkLeave { width: auto; padding: 4px 10px; margin: 0 0 6px; }
-  @media (max-width: 800px) {
-    #log { right: 12px; bottom: 12px; }
-    #focus { top: auto; bottom: 160px; }
-    #talk { bottom: 156px; }
+  #hudToggle, #walkBtn {
+    display: none;
+    position: absolute;
+    z-index: 14;
+    width: auto;
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+  #hudToggle { top: max(12px, env(safe-area-inset-top)); right: 12px; }
+  #walkBtn { right: max(12px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); }
+  #touch {
+    display: none;
+    position: absolute;
+    left: max(16px, env(safe-area-inset-left));
+    bottom: max(18px, env(safe-area-inset-bottom));
+    width: 132px;
+    height: 132px;
+    z-index: 14;
+  }
+  #stick {
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    background: rgba(42, 58, 86, 0.42);
+    border: 1px solid rgba(255,255,255,0.22);
+    position: relative;
+    touch-action: none;
+  }
+  #stickKnob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 54px;
+    height: 54px;
+    margin: -27px 0 0 -27px;
+    border-radius: 50%;
+    background: rgba(255, 224, 138, 0.88);
+    box-shadow: 0 6px 16px rgba(40, 70, 110, 0.28);
+  }
+  #padStatus {
+    display: none;
+    position: absolute;
+    left: 50%;
+    top: 12px;
+    transform: translateX(-50%);
+    padding: 6px 12px;
+    z-index: 11;
+    font-size: 12px;
+  }
+  #padStatus.visible { display: block; }
+  @media (max-width: 800px), (pointer: coarse) {
+    #hudToggle, #walkBtn, #touch { display: block; }
+    #info {
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      max-width: min(210px, calc(100vw - 108px));
+      padding: 10px 12px;
+    }
+    #info .sub, #secrets { display: none; }
+    #controls {
+      top: max(60px, calc(env(safe-area-inset-top) + 48px));
+      right: 12px;
+      width: min(230px, calc(100vw - 24px));
+      max-height: calc(100dvh - 220px);
+      overflow-y: auto;
+    }
+    #controls.collapsed { display: none; }
+    #controls .help { display: none; }
+    #log {
+      left: 12px;
+      right: 12px;
+      bottom: 158px;
+      max-height: 64px;
+      font-size: 12px;
+    }
+    #focus { top: auto; left: 12px; right: 12px; width: auto; bottom: 168px; }
+    #talk { bottom: 168px; padding: 8px 10px; }
+    #talkLog { max-height: 48px; }
+    #peek { bottom: 168px; }
+    body.walking #log { display: none; }
+    #diary { top: 118px; width: min(280px, calc(100vw - 24px)); max-height: 34dvh; }
+    button, select, input { min-height: 40px; }
   }
 </style>
 </head>
@@ -141,7 +226,7 @@
   <button id="seasonBtn">Next season</button>
   <button id="diaryBtn">Town diary</button>
   <button id="soundBtn">Sound: off</button>
-  <div class="sub" style="margin-top:8px;">Click a resident to focus. Click the ground to walk as a visitor. Click your visitor to enter first person. WASD walks, drag looks, Esc leaves. Walk through a doorway to go inside. Turn Sound on for town ambience. Groq, OpenRouter, and Hugging Face need a key in the fields above.</div>
+  <div class="sub help" style="margin-top:8px;">Click a resident to focus. Click the ground to place a visitor. W/S or Up/Down walk, A/D or Left/Right turn. Click your visitor to enter first person. Drag or the right stick looks. Esc or B leaves. Xbox: left stick walks and turns. Walk through a doorway to go inside. Turn Sound on for town ambience. Groq, OpenRouter, and Hugging Face need a key in the fields above.</div>
 </div>
 
 <div id="peek" class="panel">Peeking inside</div>
@@ -169,6 +254,12 @@
 </div>
 
 <div id="log" class="panel"></div>
+<button id="hudToggle" type="button">Menu</button>
+<button id="walkBtn" type="button">Walk</button>
+<div id="touch">
+  <div id="stick"><div id="stickKnob"></div></div>
+</div>
+<div id="padStatus" class="panel">Controller connected</div>
 
 <script type="importmap">
 {
@@ -311,8 +402,9 @@ scene.add(skyDome);
 const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 220);
 camera.position.set(22, 30, 24);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+const mobileLike = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 800;
+const renderer = new THREE.WebGLRenderer({ antialias: !mobileLike });
+const pixelRatio = Math.min(window.devicePixelRatio || 1, mobileLike ? 1.25 : 2);
 renderer.setPixelRatio(pixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -325,6 +417,7 @@ document.body.appendChild(renderer.domElement);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.34, 0.62, 0.78);
+bloomPass.enabled = !mobileLike;
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 
@@ -1883,10 +1976,76 @@ function updateSound() {
 
 const TALK_RANGE = 4.2;
 const EYE_HEIGHT = 1.55;
+const WALK_SPEED = 3.6;
+const TURN_SPEED = 2.55;
+const MOVE_ACCEL = 9;
+const TURN_ACCEL = 11;
+const LOOK_SPEED = 2.15;
 let firstPerson = false;
 let lookYaw = 0;
 let lookPitch = 0;
 let lookDrag = null;
+let visitorYaw = 0;
+let visitorSpeed = 0;
+let visitorTurnRate = 0;
+let visitorManual = false;
+let debugDrive = null;
+const stickInput = { x: 0, y: 0, active: false, pointerId: null };
+const padButtons = { a: false, b: false };
+const MOVE_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+
+function applyDeadzone(value, zone = 0.18) {
+  const mag = Math.abs(value);
+  if (mag < zone) return 0;
+  return Math.sign(value) * ((mag - zone) / (1 - zone));
+}
+
+function damp(current, target, lambda, dt) {
+  return THREE.MathUtils.lerp(current, target, 1 - Math.exp(-lambda * dt));
+}
+
+function tankFromKeys(held) {
+  let forward = 0, turn = 0;
+  if (held.KeyW || held.ArrowUp) forward += 1;
+  if (held.KeyS || held.ArrowDown) forward -= 1;
+  if (held.KeyA || held.ArrowLeft) turn -= 1;
+  if (held.KeyD || held.ArrowRight) turn += 1;
+  return { forward, turn };
+}
+
+function strongerAxis(a, b) {
+  return Math.abs(b) > Math.abs(a) ? b : a;
+}
+
+function readGamepad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const pad = [...pads].find(item => item);
+  if (!pad) return { forward: 0, turn: 0, lookX: 0, lookY: 0, a: false, b: false, connected: false };
+  return {
+    forward: -applyDeadzone(pad.axes[1] || 0),
+    turn: applyDeadzone(pad.axes[0] || 0),
+    lookX: applyDeadzone(pad.axes[2] || 0),
+    lookY: applyDeadzone(pad.axes[3] || 0),
+    a: !!pad.buttons[0]?.pressed,
+    b: !!pad.buttons[1]?.pressed,
+    connected: true
+  };
+}
+
+function readMoveInput() {
+  if (typingInField()) return { forward: 0, turn: 0, lookX: 0, lookY: 0 };
+  const keyed = tankFromKeys(keys);
+  const pad = readGamepad();
+  const stickForward = stickInput.active ? -stickInput.y : 0;
+  const stickTurn = stickInput.active ? stickInput.x : 0;
+  const driven = debugDrive || { forward: 0, turn: 0 };
+  return {
+    forward: THREE.MathUtils.clamp(strongerAxis(strongerAxis(keyed.forward, stickForward), strongerAxis(pad.forward, driven.forward)), -1, 1),
+    turn: THREE.MathUtils.clamp(strongerAxis(strongerAxis(keyed.turn, stickTurn), strongerAxis(pad.turn, driven.turn)), -1, 1),
+    lookX: pad.lookX,
+    lookY: pad.lookY
+  };
+}
 let savedView = null;
 let talking = false;
 let talkPartner = null;
@@ -1917,8 +2076,20 @@ createVisitor();
 function placeVisitor(x, z) {
   visitor.mesh.visible = true;
   visitor.target.set(clampTown(x), 0, clampTown(z));
+  visitorManual = false;
+  visitorSpeed = 0;
+  visitorTurnRate = 0;
   noteEvent('A visitor arrived in town.');
   chirp(660, 0.1, 'sine', 0.03);
+}
+
+function startWalking() {
+  if (!visitor.mesh.visible) {
+    visitor.mesh.position.set(3.2, 0, 3.4);
+    placeVisitor(3.2, 3.4);
+    visitor.target.copy(visitor.mesh.position);
+  }
+  enterFirstPerson();
 }
 
 function nearestResidentTo(x, z, maxDist = TALK_RANGE) {
@@ -1953,8 +2124,8 @@ function updateTalkHint() {
   const partner = currentTalkPartner();
   const inside = visitorInsidePlace ? ` You are inside ${visitorInsidePlace.name}.` : '';
   document.getElementById('talkWho').textContent = partner
-    ? `Talking with ${partner.name}. Drag to look, WASD to walk, Esc to leave.${inside}`
-    : `Walk closer to a resident to talk. Drag to look, WASD to walk, Esc to leave.${inside}`;
+    ? `Talking with ${partner.name}. ${mobileLike ? 'Stick walks and turns, drag looks.' : 'W/S walk, A/D turn, drag or right stick looks, Esc leaves.'}${inside}`
+    : `Walk closer to a resident to talk. ${mobileLike ? 'Stick walks and turns, drag looks.' : 'W/S walk, A/D turn, drag or right stick looks, Esc leaves.'}${inside}`;
 }
 
 function enterFirstPerson() {
@@ -1969,13 +2140,19 @@ function enterFirstPerson() {
   camera.fov = 68;
   camera.updateProjectionMatrix();
   const partner = nearestResidentTo(visitor.mesh.position.x, visitor.mesh.position.z, 99);
-  lookYaw = partner
-    ? Math.atan2(partner.mesh.position.x - visitor.mesh.position.x, partner.mesh.position.z - visitor.mesh.position.z)
-    : Math.atan2(-visitor.mesh.position.x, -visitor.mesh.position.z);
+  lookYaw = visitorManual
+    ? visitorYaw
+    : partner
+      ? Math.atan2(partner.mesh.position.x - visitor.mesh.position.x, partner.mesh.position.z - visitor.mesh.position.z)
+      : Math.atan2(-visitor.mesh.position.x, -visitor.mesh.position.z);
+  visitorYaw = lookYaw;
   lookPitch = 0;
   visitor.target.copy(visitor.mesh.position);
+  visitorSpeed = 0;
+  visitorTurnRate = 0;
   setVisitorBodyVisible(false);
   document.getElementById('talk').classList.add('visible');
+  document.body.classList.add('walking');
   updateTalkHint();
   log('You stepped into first person.');
 }
@@ -1987,6 +2164,8 @@ function exitFirstPerson() {
   controls.enabled = true;
   setVisitorBodyVisible(true);
   visitor.target.copy(visitor.mesh.position);
+  visitorSpeed = 0;
+  visitorTurnRate = 0;
   if (savedView) {
     camera.position.copy(savedView.pos);
     controls.target.copy(savedView.target);
@@ -1995,6 +2174,7 @@ function exitFirstPerson() {
     savedView = null;
   }
   document.getElementById('talk').classList.remove('visible');
+  document.body.classList.remove('walking');
   document.getElementById('talkInput').blur();
   talkPartner = null;
 }
@@ -2047,7 +2227,52 @@ function updateVisitorInside() {
   }
 }
 
+function applyLookInput(dt, input) {
+  if (!firstPerson) return;
+  lookYaw -= input.lookX * LOOK_SPEED * dt;
+  lookPitch = THREE.MathUtils.clamp(lookPitch - input.lookY * LOOK_SPEED * 0.72 * dt, -0.7, 0.55);
+}
+
+function moveVisitorTank(dt, input) {
+  const pos = visitor.mesh.position;
+  visitorManual = true;
+  visitorTurnRate = damp(visitorTurnRate, input.turn * TURN_SPEED, TURN_ACCEL, dt);
+  if (firstPerson) {
+    lookYaw += visitorTurnRate * dt;
+    visitorYaw = lookYaw;
+  } else {
+    visitorYaw += visitorTurnRate * dt;
+  }
+  visitorSpeed = damp(visitorSpeed, input.forward * WALK_SPEED, MOVE_ACCEL, dt);
+  if (Math.abs(visitorSpeed) < 0.02 && Math.abs(input.forward) < 0.02) visitorSpeed = 0;
+  if (Math.abs(visitorTurnRate) < 0.01 && Math.abs(input.turn) < 0.02) visitorTurnRate = 0;
+  const step = visitorSpeed * dt;
+  const nx = pos.x + Math.sin(visitorYaw) * step;
+  const nz = pos.z + Math.cos(visitorYaw) * step;
+  const pad = firstPerson ? 0.55 : 0.3;
+  if (!isBlockedVisitor(nx, pos.z, pad)) pos.x = nx;
+  else visitorSpeed = 0;
+  if (!isBlockedVisitor(pos.x, nz, pad)) pos.z = nz;
+  else visitorSpeed = 0;
+  visitor.mesh.rotation.y = visitorYaw;
+  visitor.target.copy(pos);
+}
+
+function followVisitorCamera(dt) {
+  if (firstPerson || !visitor?.mesh.visible || !visitorManual) return;
+  const desired = new THREE.Vector3(visitor.mesh.position.x, 1.4, visitor.mesh.position.z);
+  const delta = desired.sub(controls.target).multiplyScalar(1 - Math.exp(-5.2 * dt));
+  controls.target.add(delta);
+  camera.position.add(delta);
+}
+
 function updateVisitor(dt) {
+  const pending = visitor?.mesh.visible ? null : readMoveInput();
+  if (pending && (Math.abs(pending.forward) > 0.02 || Math.abs(pending.turn) > 0.02)) {
+    visitor.mesh.position.set(3.2, 0, 3.4);
+    placeVisitor(3.2, 3.4);
+    visitor.target.copy(visitor.mesh.position);
+  }
   if (!visitor?.mesh.visible) {
     updateVisitorInside();
     return;
@@ -2055,39 +2280,25 @@ function updateVisitor(dt) {
   const pos = visitor.mesh.position;
   const beforeX = pos.x;
   const beforeZ = pos.z;
-  if (firstPerson) {
-    let mx = 0, mz = 0;
-    if (!typingInField()) {
-      if (keys.KeyW || keys.ArrowUp) { mx += Math.sin(lookYaw); mz += Math.cos(lookYaw); }
-      if (keys.KeyS || keys.ArrowDown) { mx -= Math.sin(lookYaw); mz -= Math.cos(lookYaw); }
-      if (keys.KeyA || keys.ArrowLeft) { mx -= Math.cos(lookYaw); mz += Math.sin(lookYaw); }
-      if (keys.KeyD || keys.ArrowRight) { mx += Math.cos(lookYaw); mz -= Math.sin(lookYaw); }
-    }
-    const len = Math.hypot(mx, mz);
-    if (len > 0) {
-      mx /= len;
-      mz /= len;
-      const nx = pos.x + mx * 3.1 * dt;
-      const nz = pos.z + mz * 3.1 * dt;
-      if (!isBlockedVisitor(nx, pos.z, 0.55)) pos.x = nx;
-      if (!isBlockedVisitor(pos.x, nz, 0.55)) pos.z = nz;
-    }
-    visitor.target.copy(pos);
-    if (pos.x !== beforeX || pos.z !== beforeZ) noteVisitorStep();
-    updateVisitorInside();
-    updateTalkHint();
-    return;
-  }
-  const dir = new THREE.Vector3().subVectors(visitor.target, pos);
-  dir.y = 0;
-  if (dir.length() >= 0.15) {
-    dir.normalize();
-    const nx = pos.x + dir.x * 2.1 * dt;
-    const nz = pos.z + dir.z * 2.1 * dt;
-    if (!isBlockedVisitor(nx, nz, 0.3)) {
-      pos.x = nx;
-      pos.z = nz;
-      visitor.mesh.lookAt(visitor.target.x, 0, visitor.target.z);
+  const input = readMoveInput();
+  applyLookInput(dt, input);
+  const driving = Math.abs(input.forward) > 0.02 || Math.abs(input.turn) > 0.02 || Math.abs(visitorSpeed) > 0.04 || Math.abs(visitorTurnRate) > 0.03;
+  if (firstPerson || visitorManual || driving) {
+    moveVisitorTank(dt, input);
+    if (firstPerson) updateTalkHint();
+  } else {
+    const dir = new THREE.Vector3().subVectors(visitor.target, pos);
+    dir.y = 0;
+    if (dir.length() >= 0.15) {
+      dir.normalize();
+      const nx = pos.x + dir.x * 2.1 * dt;
+      const nz = pos.z + dir.z * 2.1 * dt;
+      if (!isBlockedVisitor(nx, nz, 0.3)) {
+        pos.x = nx;
+        pos.z = nz;
+        visitor.mesh.lookAt(visitor.target.x, 0, visitor.target.z);
+        visitorYaw = visitor.mesh.rotation.y;
+      }
     }
   }
   if (pos.x !== beforeX || pos.z !== beforeZ) noteVisitorStep();
@@ -2857,6 +3068,15 @@ function selfCheck() {
   if (CHARACTER_BODIES.length !== 6) console.warn('Tiny Town self-check: character kit lists changed unexpectedly.');
   if (DUNGEON_MODELS.length !== 5) console.warn('Tiny Town self-check: dungeon kit model list changed unexpectedly.');
   if (!CHARACTER_LOOKS.Alex || !CHARACTER_LOOKS.You) console.warn('Tiny Town self-check: residents and the visitor need character looks.');
+  if (applyDeadzone(0.05) !== 0) console.warn('Tiny Town self-check: small stick noise should rest in the deadzone.');
+  if (Math.abs(applyDeadzone(1) - 1) > 0.001) console.warn('Tiny Town self-check: full stick deflection should stay full strength.');
+  const leftTurn = tankFromKeys({ KeyA: true });
+  const rightTurn = tankFromKeys({ ArrowRight: true });
+  const walkForward = tankFromKeys({ KeyW: true, ArrowUp: true });
+  if (leftTurn.turn !== -1 || leftTurn.forward !== 0) console.warn('Tiny Town self-check: A should turn left.');
+  if (rightTurn.turn !== 1 || rightTurn.forward !== 0) console.warn('Tiny Town self-check: right arrow should turn right.');
+  if (walkForward.forward !== 1 || walkForward.turn !== 0) console.warn('Tiny Town self-check: W and Up should walk forward.');
+  if (strongerAxis(0.2, -0.8) !== -0.8) console.warn('Tiny Town self-check: stronger input axis should win.');
   const home = homeOf('Alex');
   if (!home?.interior || !home.door || !home.w) console.warn('Tiny Town self-check: homes need an interior and doorway.');
   else {
@@ -3236,6 +3456,11 @@ function updateAtmosphere(dt, t, night) {
 }
 
 document.getElementById('talkLeave').onclick = () => exitFirstPerson();
+document.getElementById('walkBtn').onclick = () => startWalking();
+document.getElementById('hudToggle').onclick = () => {
+  document.getElementById('controls').classList.toggle('collapsed');
+};
+document.getElementById('controls').classList.toggle('collapsed', mobileLike);
 document.getElementById('talkInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();
@@ -3243,10 +3468,64 @@ document.getElementById('talkInput').addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keydown', (e) => {
+  if (MOVE_CODES.has(e.code) && !typingInField()) e.preventDefault();
   keys[e.code] = true;
   if (e.code === 'Escape') exitFirstPerson();
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+window.addEventListener('blur', () => {
+  Object.keys(keys).forEach(code => { keys[code] = false; });
+});
+window.addEventListener('gamepadconnected', () => {
+  document.getElementById('padStatus').classList.add('visible');
+});
+window.addEventListener('gamepaddisconnected', () => {
+  if (![...navigator.getGamepads()].some(Boolean)) document.getElementById('padStatus').classList.remove('visible');
+});
+
+const stickEl = document.getElementById('stick');
+const stickKnob = document.getElementById('stickKnob');
+function setStickFromEvent(e) {
+  const rect = stickEl.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const max = rect.width * 0.36;
+  let dx = e.clientX - cx;
+  let dy = e.clientY - cy;
+  const len = Math.hypot(dx, dy);
+  if (len > max) {
+    dx = dx / len * max;
+    dy = dy / len * max;
+  }
+  stickInput.x = dx / max;
+  stickInput.y = dy / max;
+  stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+}
+function resetStick() {
+  stickInput.x = 0;
+  stickInput.y = 0;
+  stickInput.active = false;
+  stickInput.pointerId = null;
+  stickKnob.style.transform = 'translate(0, 0)';
+}
+stickEl.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  stickInput.active = true;
+  stickInput.pointerId = e.pointerId;
+  try { stickEl.setPointerCapture(e.pointerId); } catch {}
+  setStickFromEvent(e);
+});
+window.addEventListener('pointermove', (e) => {
+  if (!stickInput.active || e.pointerId !== stickInput.pointerId) return;
+  setStickFromEvent(e);
+});
+window.addEventListener('pointerup', (e) => {
+  if (!stickInput.active || e.pointerId !== stickInput.pointerId) return;
+  resetStick();
+});
+stickEl.addEventListener('pointercancel', resetStick);
+
 renderer.domElement.addEventListener('pointerdown', (e) => {
   if (!firstPerson) return;
   lookDrag = { x: e.clientX, y: e.clientY };
@@ -3255,9 +3534,22 @@ window.addEventListener('pointermove', (e) => {
   if (!firstPerson || !lookDrag) return;
   lookYaw -= (e.clientX - lookDrag.x) * 0.005;
   lookPitch = THREE.MathUtils.clamp(lookPitch - (e.clientY - lookDrag.y) * 0.004, -0.7, 0.55);
+  visitorYaw = lookYaw;
   lookDrag = { x: e.clientX, y: e.clientY };
 });
 window.addEventListener('pointerup', () => { lookDrag = null; });
+
+function updateGamepadButtons() {
+  const pad = readGamepad();
+  if (pad.a && !padButtons.a) {
+    if (firstPerson) {
+      if (currentTalkPartner()) document.getElementById('talkInput').focus();
+    } else startWalking();
+  }
+  if (pad.b && !padButtons.b) exitFirstPerson();
+  padButtons.a = pad.a;
+  padButtons.b = pad.b;
+}
 
 const clock = new THREE.Clock();
 function animate() {
@@ -3267,7 +3559,9 @@ function animate() {
   if (!firstPerson) controls.update();
   updateDayNight(dt);
   updateFestival(timeOfDay);
+  updateGamepadButtons();
   updateVisitor(dt);
+  followVisitorCamera(dt);
   updateFirstPersonCamera();
   updateSound();
   if (timeOfDay > 0.7) writeDiary();
@@ -3290,15 +3584,19 @@ function animate() {
 }
 animate();
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+function resizeTown() {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileLike ? 1.25 : 2));
+  renderer.setSize(width, height);
   composer.setPixelRatio(renderer.getPixelRatio());
-  composer.setSize(window.innerWidth, window.innerHeight);
-  labelRenderer.setSize(window.innerWidth, window.innerHeight);
-});
+  composer.setSize(width, height);
+  labelRenderer.setSize(width, height);
+}
+window.addEventListener('resize', resizeTown);
+window.visualViewport?.addEventListener('resize', resizeTown);
 
 applySeason();
 seasonTimer = 0;
@@ -3321,17 +3619,31 @@ window.tinyTownDebug = {
   },
   look(yaw, pitch = -0.35) {
     lookYaw = yaw;
+    visitorYaw = yaw;
     lookPitch = pitch;
     return { yaw: lookYaw, pitch: lookPitch };
+  },
+  drive(forward = 0, turn = 0) {
+    debugDrive = { forward, turn };
+    return debugDrive;
+  },
+  stopDrive() {
+    debugDrive = null;
+    visitorSpeed = 0;
+    visitorTurnRate = 0;
+    return true;
   },
   state() {
     return {
       x: visitor.mesh.position.x,
       z: visitor.mesh.position.z,
+      yaw: visitorYaw,
+      speed: visitorSpeed,
       visible: visitor.mesh.visible,
       inside: visitorInsidePlace?.name || null,
       cam: camera.position.toArray(),
-      firstPerson
+      firstPerson,
+      input: readMoveInput()
     };
   },
   stepInside(name) {
