@@ -184,6 +184,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1419,6 +1420,159 @@ async function loadFurnitureKit() {
   }
 }
 
+const CHARACTER_BODIES = ['Barbarian', 'Knight', 'Mage', 'Ranger', 'Rogue', 'Rogue_Hooded'];
+const CHARACTER_LOOKS = {
+  Alex: { body: 'Ranger' },
+  Sam: { body: 'Mage' },
+  Jordan: { body: 'Barbarian' },
+  Riley: { body: 'Rogue' },
+  Casey: { body: 'Rogue_Hooded' },
+  You: { body: 'Knight' }
+};
+const characterLoader = new GLTFLoader();
+let characterKit = null;
+
+function loadCharacterFile(path) {
+  return new Promise((resolve, reject) => {
+    characterLoader.load(path, resolve, undefined, reject);
+  });
+}
+
+async function loadWithRetry(load) {
+  try {
+    return await load();
+  } catch (error) {
+    return load();
+  }
+}
+
+function stylizeCharacter(root) {
+  root.traverse(obj => {
+    if (!obj.isMesh) return;
+    const src = obj.material;
+    obj.material = new THREE.MeshToonMaterial({
+      name: src.name,
+      map: src.map || null,
+      color: 0xffffff,
+      gradientMap: toonGradient,
+      side: THREE.DoubleSide
+    });
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+    obj.frustumCulled = false;
+  });
+}
+
+function dressCharacter(group, lookName) {
+  if (!characterKit) return null;
+  const look = CHARACTER_LOOKS[lookName];
+  const model = cloneSkinned(characterKit.bodies[look.body]);
+  model.traverse(obj => {
+    if (!obj.isMesh) return;
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+    obj.frustumCulled = false;
+  });
+  const box = new THREE.Box3().setFromObject(model);
+  const height = Math.max(0.001, box.max.y - box.min.y);
+  const scale = 1.72 / height;
+  model.scale.setScalar(scale);
+  model.position.y = -box.min.y * scale;
+  group.children.filter(child => child.userData.fallbackBody).forEach(child => group.remove(child));
+  group.add(model);
+  group.position.y = 0;
+  const mixer = new THREE.AnimationMixer(model);
+  const idleAction = mixer.clipAction(characterKit.idle);
+  const walkAction = mixer.clipAction(characterKit.walk);
+  idleAction.play();
+  return { model, mixer, idleAction, walkAction, currentAction: idleAction };
+}
+
+function dressAgent(agent) {
+  const dressed = dressCharacter(agent.mesh, agent.name);
+  if (!dressed) return;
+  Object.assign(agent, dressed);
+}
+
+function dressVisitor() {
+  const dressed = dressCharacter(visitor.mesh, 'You');
+  if (!dressed) return;
+  Object.assign(visitor, dressed);
+  if (firstPerson) setVisitorBodyVisible(false);
+}
+
+async function loadCharacterKit() {
+  try {
+    const bodies = {};
+    for (const name of CHARACTER_BODIES) {
+      const scene = (await loadWithRetry(() => loadCharacterFile(`characters/${name}.glb`))).scene;
+      stylizeCharacter(scene);
+      bodies[name] = scene;
+    }
+    const generalGltf = await loadWithRetry(() => loadCharacterFile('characters/Rig_Medium_General.glb'));
+    const moveGltf = await loadWithRetry(() => loadCharacterFile('characters/Rig_Medium_MovementBasic.glb'));
+    const idle = generalGltf.animations.find(clip => clip.name === 'Idle_A');
+    const walk = moveGltf.animations.find(clip => clip.name === 'Walking_A');
+    if (!idle || !walk) throw new Error('KayKit walk or idle clip is missing.');
+    characterKit = { bodies, idle, walk };
+    agents.forEach(dressAgent);
+    dressVisitor();
+    log('KayKit adventurers are walking around town.');
+  } catch (error) {
+    console.warn('Tiny Town character kit failed to load.', error);
+    log('Character pack could not load, so the handmade residents stayed.');
+  }
+}
+
+const DUNGEON_MODELS = ['barrel_small', 'crates_stacked', 'keg', 'chest', 'trunk_medium_A'];
+const dungeonLoader = new GLTFLoader();
+let dungeonProtos = null;
+
+function loadDungeonModel(name) {
+  return new Promise((resolve, reject) => {
+    dungeonLoader.load(`dungeon/${name}.gltf`, resolve, undefined, reject);
+  });
+}
+
+function placeDungeon(name, x, z, scale, rot = 0) {
+  const obj = dungeonProtos[name].clone(true);
+  obj.rotation.y = rot;
+  obj.scale.setScalar(scale);
+  const box = new THREE.Box3().setFromObject(obj);
+  obj.position.set(x, -box.min.y, z);
+  obj.userData.dungeonProp = name;
+  scene.add(obj);
+  const size = box.getSize(new THREE.Vector3());
+  addObstacle(x, z, Math.max(0.5, size.x), Math.max(0.5, size.z));
+  return obj;
+}
+
+function plantDungeonKit() {
+  placeDungeon('crates_stacked', 13.3, 2.85, 0.52, 0.2);
+  placeDungeon('barrel_small', 14.8, 2.95, 0.82, 0.4);
+  placeDungeon('keg', 16.7, 2.9, 0.5, -0.3);
+  placeDungeon('barrel_small', 8.55, -5.55, 0.82, 0.8);
+  placeDungeon('chest', -13.05, 3.05, 0.7, 0.5);
+  placeDungeon('trunk_medium_A', -15.55, -3.15, 0.96, 0.25);
+}
+
+async function loadDungeonKit() {
+  try {
+    const loaded = [];
+    for (const name of DUNGEON_MODELS) {
+      const gltf = await loadWithRetry(() => loadDungeonModel(name));
+      stylizeCharacter(gltf.scene);
+      loaded.push([name, gltf.scene]);
+    }
+    dungeonProtos = Object.fromEntries(loaded);
+    plantDungeonKit();
+    log('Dungeon barrels, crates, a keg, a chest, and a trunk are around town.');
+  } catch (error) {
+    console.warn('Tiny Town dungeon kit failed to load.', error);
+    log('Dungeon pack could not load, so the outdoor props stayed handmade.');
+  }
+}
+
 function createBench(x, z, rot = 0) {
   const group = new THREE.Group();
   addMesh(new THREE.BoxGeometry(1.45, 0.12, 0.44), toon(0xf0b35a, { map: tiledMap(woodTex, 2, 1) }), 0, 0.42, 0, group);
@@ -1675,6 +1829,7 @@ function createVisitor() {
   addMesh(new THREE.CapsuleGeometry(0.28, 0.4, 4, 8), toon(0x5ad0c8), 0, 0.86, 0, group);
   addMesh(new THREE.SphereGeometry(0.34, 12, 10), toon(0xffe0bd), 0, 1.5, 0, group);
   addMesh(new THREE.SphereGeometry(0.36, 12, 8, 0, Math.PI * 2, 0, Math.PI / 1.8), toon(0x2f6f8f), 0, 1.56, 0, group);
+  group.children.forEach(child => { child.userData.fallbackBody = true; });
   const hit = new THREE.Mesh(new THREE.SphereGeometry(0.85, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.y = 1.05;
   group.add(hit);
@@ -1867,6 +2022,16 @@ function updateVisitor(dt) {
   }
   if (pos.x !== beforeX || pos.z !== beforeZ) noteVisitorStep();
   updateVisitorInside();
+  if (visitor.mixer) {
+    const moving = pos.x !== beforeX || pos.z !== beforeZ;
+    const next = moving ? visitor.walkAction : visitor.idleAction;
+    if (next && visitor.currentAction !== next) {
+      next.reset().fadeIn(0.16).play();
+      visitor.currentAction?.fadeOut(0.16);
+      visitor.currentAction = next;
+    }
+    visitor.mixer.update(dt);
+  }
 }
 
 function addTalkLine(who, text) {
@@ -2104,6 +2269,7 @@ class Agent {
       const beret = addMesh(new THREE.SphereGeometry(0.36, 12, 8), toon(0x9b6bff), 0.04, 1.82, 0, this.mesh);
       beret.scale.set(1.05, 0.42, 1.05);
     }
+    this.mesh.children.forEach(child => { child.userData.fallbackBody = true; });
   }
 
   remember(text) {
@@ -2474,7 +2640,20 @@ Reply with JSON only: {"action":"wander"|"visit"|"chat"|"rest"|"greet", "place":
     }
   }
 
+  playCharacterAction(name) {
+    const next = name === 'walk' ? this.walkAction : this.idleAction;
+    if (!next || this.currentAction === next) return;
+    next.reset().fadeIn(0.16).play();
+    this.currentAction?.fadeOut(0.16);
+    this.currentAction = next;
+  }
+
   animateWalk(dt) {
+    if (this.mixer) {
+      this.playCharacterAction('walk');
+      this.mixer.update(dt);
+      return;
+    }
     this.walkPhase += dt * 9.2;
     const swing = Math.sin(this.walkPhase) * 0.62;
     this.legL.rotation.x = swing;
@@ -2491,23 +2670,28 @@ Reply with JSON only: {"action":"wander"|"visit"|"chat"|"rest"|"greet", "place":
   }
 
   animateIdle(dt, now) {
-    this.legL.rotation.x *= 0.8;
-    this.legR.rotation.x *= 0.8;
-    this.mesh.position.y = Math.sin(now * 0.003 + this.walkPhase) * 0.018;
-    const blink = Math.sin(now * 0.004 + this.walkPhase) > 0.96 ? 0.15 : 1;
-    this.eyes.forEach(eye => { eye.scale.y = blink; });
-    const talkingNow = !!(this.speechUntil || this.chatPartner || this.activityLabel.includes('talking') || this.activityLabel.includes('greeting'));
-    if (talkingNow) {
-      const wave = Math.sin(now * 0.008 + this.walkPhase);
-      this.armL.rotation.x = -0.28 + wave * 0.22;
-      this.armR.rotation.x = -0.62 - wave * 0.32;
-      this.armL.rotation.z = 0.12;
-      this.armR.rotation.z = 0.34 + wave * 0.18;
+    if (this.mixer) {
+      this.playCharacterAction('idle');
+      this.mixer.update(dt);
     } else {
-      this.armL.rotation.x *= 0.8;
-      this.armR.rotation.x *= 0.8;
-      this.armL.rotation.z *= 0.8;
-      this.armR.rotation.z *= 0.8;
+      this.legL.rotation.x *= 0.8;
+      this.legR.rotation.x *= 0.8;
+      this.mesh.position.y = Math.sin(now * 0.003 + this.walkPhase) * 0.018;
+      const blink = Math.sin(now * 0.004 + this.walkPhase) > 0.96 ? 0.15 : 1;
+      this.eyes.forEach(eye => { eye.scale.y = blink; });
+      const talkingNow = !!(this.speechUntil || this.chatPartner || this.activityLabel.includes('talking') || this.activityLabel.includes('greeting'));
+      if (talkingNow) {
+        const wave = Math.sin(now * 0.008 + this.walkPhase);
+        this.armL.rotation.x = -0.28 + wave * 0.22;
+        this.armR.rotation.x = -0.62 - wave * 0.32;
+        this.armL.rotation.z = 0.12;
+        this.armR.rotation.z = 0.34 + wave * 0.18;
+      } else {
+        this.armL.rotation.x *= 0.8;
+        this.armR.rotation.x *= 0.8;
+        this.armL.rotation.z *= 0.8;
+        this.armR.rotation.z *= 0.8;
+      }
     }
     const lookTarget = this.chatPartner?.mesh
       || (visitor?.mesh.visible && this.mesh.position.distanceTo(visitor.mesh.position) < 6.5 ? visitor.mesh : null)
@@ -2599,6 +2783,9 @@ function selfCheck() {
   }
   if (NATURE_MODELS.length !== 19) console.warn('Tiny Town self-check: nature kit model list changed unexpectedly.');
   if (FURNITURE_MODELS.length !== 12) console.warn('Tiny Town self-check: furniture kit model list changed unexpectedly.');
+  if (CHARACTER_BODIES.length !== 6) console.warn('Tiny Town self-check: character kit lists changed unexpectedly.');
+  if (DUNGEON_MODELS.length !== 5) console.warn('Tiny Town self-check: dungeon kit model list changed unexpectedly.');
+  if (!CHARACTER_LOOKS.Alex || !CHARACTER_LOOKS.You) console.warn('Tiny Town self-check: residents and the visitor need character looks.');
   const home = homeOf('Alex');
   if (!home?.interior || !home.door || !home.w) console.warn('Tiny Town self-check: homes need an interior and doorway.');
   else {
@@ -3037,7 +3224,7 @@ window.addEventListener('resize', () => {
 applySeason();
 seasonTimer = 0;
 syncCloudSettings();
-loadNatureKit().finally(() => loadFurnitureKit());
+loadNatureKit().finally(() => loadFurnitureKit().finally(() => loadCharacterKit().finally(() => loadDungeonKit())));
 window.tinyTownDebug = {
   standAtDoor(name) {
     const place = places.find(p => p.name === name);
